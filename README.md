@@ -1,25 +1,38 @@
 # platsec-ci-terraform
 
-This repo holds OpenSource modules that are used for a CodePipeline release
+This repository has the following components:
 
-In the [main.tf](main.tf) container images.
+* [bootstrap](./bootstrap): For bootstrapping Terraform state management resources (run locally only when bootstrapping new environments).
 
-> If you are using Docker Hub as a source of your base image or using Docker Hub
-> for build purpose, it may hit API limits. To avoid this please use our
+* [live](./live): To provision CI/CD pipeline resources for applying changes to Live services and tools, including AWS CodePipelines to:
+    * Automate the [release of Dockerised Platec tools and services](./live/pipelines.tf). This includes [platsec-terraform](https://github.com/hmrc/platsec-ci-terraform/blob/0c74646088c520918bcb47bd96c73e2c6266048f/live/pipelines.tf#L262) which deploys the underlying infrastructure.
+    * Automate [PR builds](./live/pull_request_build.tf) for functional changes to those tools and services.
+
+* [ci](./ci): To provision CI/CD pipeline resources for applying changes to this repository. 
+    * This is stand alone / self referential i.e. the Terraform includes it's own [pipeline definition](./ci/pipeline.tf). 
+
+* [modules](./modules): Providing reusable component definitions.
+
+* [scripts](./scripts): Used by AWS CodeBuild projects within pipelines to facilitate bash operations like configuring pre-commit hooks, installing and running Terraform and Trivy etc. 
+
+
+## Docker deploy pipelines
+
+### Avoiding DockerHub API limits
+
+> If you are using Docker Hub as the source of your base image or for build purpose, 
+> it may hit API limits. To avoid this please use our
 > Artifactory proxy eg. instead of Docker image `python` you can use
-> `dockerhub.tax.service.gov.uk/python` in your `FROM` directive in a Dockerfile.
+> `dockerhub.tax.service.gov.uk/python` in your Dockerfile `FROM` directive.
 
-## Docker deploy pipeline
+### CodeBuild Buildspec Requirement
 
-### CodeBuild Buildspec
-
-To be able to use this pipeline you need to supply `buildspec.yml` in the root
-of your repo which will be used by CI to build the artefact. There are a few
-requirements for Docker image:
+In order for a service to be deployed using these pipelines the functional source must include an AWS CodeBuild `buildspec.yml` in the root specifying that the image is:
 
 1. tagged as `container-release:local`
 2. saved as `docker.tar` in the root of the repo and reference it as an artifact
 
+Example:
 ```yaml
 version: 0.2
 phases:
@@ -36,12 +49,11 @@ artifacts:
 This buildspec will use `Makefile` to run all tests, then build Docker image and
 finally save it `docker.tar`.
 
-### Terraform
+### Stand Alone Projects
 
-In your Terraform you will need to ignore changes of `image_uri` which is now
-managed by this pipeline. Otherwise your deployments will be reverted next time
-your Terraform is run.
+If your service includes Terraform definitions for it's won deployment it can be added as a `stand alone project` (i.e. provision pipeline resources to build and update the Lambda package only). However the `image_uri` reference in your Terraform must be configured to ignore changes since it will now be managed by this pipeline. Otherwise a deployment from this pipeline will be reverted next time your Terraform is executed.
 
+Example:
 ```hcl
 resource "aws_lambda_function" "docker" {
     package_type  = "Image"
@@ -58,13 +70,7 @@ resource "aws_lambda_function" "docker" {
 ## Running locally
 
 Install the shared commit/push checks using the
-[pre-commit setup and rollout guide](docs/pre-commit.md). This checks run in PR builds and before deployment, including blocking HIGH/CRITICAL IaC scans.
-
-This repository has the following terraform components:
-
-* `bootstrap`: for bootstrapping terraform state management resources. It should be run locally only.
-* `ci`: for CI/CD pipeline resources for applying changes to this repository
-* `live`: for the main terraform config that this repository delivers
+[pre-commit setup and rollout guide](docs/pre-commit.md). This validates PR builds including IaC checks and image scans that will block deployments for HIGH/CRITICAL vulnerabilities.
 
 ### Plan
 
