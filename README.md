@@ -4,16 +4,17 @@ This repository has the following components:
 
 * [bootstrap](./bootstrap): For bootstrapping Terraform state management resources (run locally only when bootstrapping new environments).
 
-* [live](./live): To provision CI/CD pipeline resources for applying changes to Live services and tools, including AWS CodePipelines to:
-    * Automate the [release of Dockerised Platec tools and services](./live/pipelines.tf). This includes [platsec-terraform](https://github.com/hmrc/platsec-ci-terraform/blob/0c74646088c520918bcb47bd96c73e2c6266048f/live/pipelines.tf#L262) which deploys the underlying infrastructure.
-    * Automate [PR builds](./live/pull_request_build.tf) for functional changes to those tools and services.
+* [live](./live): To provision CI/CD pipeline resources for applying changes to Live services and tools, including:
+    * AWS CodePipelines to automate the [release of Dockerised Platec tools and services](./live/pipelines.tf) triggered by a PR merge. This includes [platsec-terraform](https://github.com/hmrc/platsec-ci-terraform/blob/0c74646088c520918bcb47bd96c73e2c6266048f/live/pipelines.tf#L262) which deploys the underlying infrastructure.
+    * AWS CodeBuild projects to automate [functional PR builds](./live/pull_request_builder.tf) for changes to PlatSec tools and services and [infrastructural PR builds](./live/terraform_pull_request_builder.tf) for Terraform changes within [platsec-terraform](https://github.com/hmrc/platsec-terraform), [central_audit](https://github.com/hmrc/central-audit-terraform) and [grant_user_access](https://github.com/hmrc/aws-grant-user-access.
 
-* [ci](./ci): To provision CI/CD pipeline resources for applying changes to this repository. 
-    * This is stand alone / self referential i.e. the Terraform includes it's own [pipeline definition](./ci/pipeline.tf). 
+* [ci](./ci): To provision CI/CD pipeline resources for applying changes to this repository, including:
+    * A stand alone / self referential AWS CodePipeline i.e. the Terraform includes it's own [pipeline definition](./ci/pipeline.tf).
+    * An AWS CodeBuild project to automate [PR builds](./ci/pull_request_builder.tf) for this repository.
 
 * [modules](./modules): Providing reusable component definitions.
 
-* [scripts](./scripts): Used by AWS CodeBuild projects within pipelines to facilitate bash operations like configuring pre-commit hooks, installing and running Terraform and Trivy etc. 
+* [scripts](./scripts): Used by AWS CodeBuild projects within pipelines to facilitate bash operations like configuring pre-commit hooks (including a [baseline](./scripts/check_baseline.py) to implement tools including tflint, trivy and checkov) and installing and running Terraform etc.
 
 
 ## Docker deploy pipelines
