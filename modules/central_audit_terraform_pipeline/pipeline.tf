@@ -55,6 +55,25 @@ resource "aws_codepipeline" "codepipeline" {
       }
     }
   }
+
+  stage {
+    name = "approve-production"
+
+    action {
+      name     = "approve-production"
+      category = "Approval"
+      owner    = "AWS"
+      provider = "Manual"
+      version  = "1"
+
+      configuration = {
+        NotificationArn : var.sns_topic_arn,
+        ExternalEntityLink : "https://github.com/${var.src_org}/${var.src_repo}/commit/#{SourceVariables.CommitId}"
+        CustomData : "#{SourceVariables.CommitMessage}"
+      }
+    }
+  }
+
   stage {
     name = "apply-central-audit-terraform-production"
 
