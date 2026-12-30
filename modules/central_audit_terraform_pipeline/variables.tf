@@ -35,7 +35,13 @@ variable "agent_security_group_ids" {
 }
 
 variable "sns_topic_arn" {
-  type = string
+  type    = string
+  default = null
+}
+
+variable "sns_kms_key_arn" {
+  type    = string
+  default = null
 }
 
 variable "vpc_config" {
