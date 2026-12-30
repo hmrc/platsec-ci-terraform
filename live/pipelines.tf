@@ -307,6 +307,7 @@ module "central_account_terraform_pipeline" {
 
   access_log_bucket_id     = local.access_log_bucket_id
   sns_topic_arn            = local.ci_alerts_sns_topic_arn
+  sns_kms_key_arn          = local.ci_alerts_sns_topic_kms_arn
   codeconnection_arn       = data.aws_codestarconnections_connection.this.arn
   admin_roles              = local.tf_admin_roles
   vpc_config               = local.vpc_config
